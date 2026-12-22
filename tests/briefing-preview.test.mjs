@@ -664,11 +664,13 @@ test("the daily archive reads every prior canonical edition before deduplicating
 test("preprints remain discoverable but cannot occupy lead-paper slots", () => {
   assert.match(editionSnapshot, /export function isPreprintEditorialArticle/);
   assert.match(editionSnapshot, /biorxiv\|medrxiv/);
-  assert.match(editionSnapshot, /const leadRanked = ranked\.filter\(\(item\) => !isPreprintEditorialArticle\(item\)\)/);
+  // Since 2026-12-22 the lead filter also requires Mornings-readable text (canLeadEditorialArticle).
+  assert.match(editionSnapshot, /return !isPreprintEditorialArticle\(item\) && item\.leadReadable !== false;/);
+  assert.match(editionSnapshot, /const leadRanked = ranked\.filter\(canLeadEditorialArticle\)/);
   assert.doesNotMatch(editionSnapshot, /\["research", "guideline"\]\.includes\(item\.publicationClass\)/);
-  assert.match(editionSnapshot, /const preprints = ranked\.filter\(\(item\) => !leadRanked\.includes\(item\)\)/);
-  assert.match(editionSnapshot, /\.\.\.preprints,/,
-    "preprints are demoted to Also Relevant rather than silently discarded");
+  assert.match(editionSnapshot, /const cannotLead = ranked\.filter\(\(item\) => !leadRanked\.includes\(item\)\)/);
+  assert.match(editionSnapshot, /\.\.\.cannotLead,/,
+    "preprints and papers without readable text are demoted to Also Relevant rather than silently discarded");
 });
 
 test("an authenticated repair can deterministically replace a bad saved morning edition", () => {

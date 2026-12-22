@@ -118,6 +118,18 @@ export function isPreprintEditorialArticle(item: EditorialArticle): boolean {
     /doi\.org\/10\.(?:1101|64898)\//.test(source);
 }
 
+/**
+ * Who may take a top-five seat. Preprints never do (their existing safety rule). Since
+ * 2026-12-22 (John) a paper also needs text Oncology Mornings can read: `leadReadable`
+ * is stamped by the canvasmd briefing function with Mornings' own source test. A paper
+ * that fails stays in the edition below the top five, in its attention order, and the
+ * next paper moves up. Items without the field (regulatory, designation, pre-rule cards)
+ * keep their existing rules.
+ */
+export function canLeadEditorialArticle(item: EditorialArticle): boolean {
+  return !isPreprintEditorialArticle(item) && item.leadReadable !== false;
+}
+
 export function liveInsertionDevelopments(payload: ReadoutWindowPayload, area: EditionArea): EditorialArticle[] {
   return uniqueDevelopments([
     ...(payload.regulatoryCards ?? []).map(regulatoryEditorialArticle),
@@ -171,7 +183,8 @@ function appearedInAnyEarlierEdition(item: EditorialArticle, history: ReadoutEdi
     snapshot.relevant.some((entry) => sameMorningStory(item, entry.article)));
 }
 
-/** Seat admitted papers by attention, independently of abstract availability. */
+/** Seat the five best-ranked admitted papers that can lead: attention orders them, and since
+ * 2026-12-22 a seat also needs Mornings-readable text (canLeadEditorialArticle). */
 export function preparedMorningReadoutPayload(
   payload: ReadoutWindowPayload,
   previousEditions: ReadoutEditionSnapshot[],
@@ -182,7 +195,7 @@ export function preparedMorningReadoutPayload(
     .filter((item) => !appearedInMorningEdition(archivedEditorialArticle(item), previousEditions))
     .sort((a, b) => (b.card.rankTotal ?? 0) - (a.card.rankTotal ?? 0)
       || b.firstSeen.localeCompare(a.firstSeen) || a.card.id.localeCompare(b.card.id));
-  const cards = ranked.filter((item) => !isPreprintEditorialArticle(archivedEditorialArticle(item))).slice(0, 5);
+  const cards = ranked.filter((item) => canLeadEditorialArticle(archivedEditorialArticle(item))).slice(0, 5);
   const selected = new Set(cards.map(({ card }) => card.id));
   return { ...payload, cards, moreCards: ranked.filter(({ card }) => !selected.has(card.id)) };
 }
@@ -197,13 +210,15 @@ export function buildReadoutEditionSnapshot(
   const ranked = liveRankedDevelopments(payload, area)
     .filter((item) => !appearedInMorningEdition(item, previousEditions));
   // Publication class labels the source; it does not veto an otherwise qualified article.
-  // Preprints retain their existing non-lead safety rule.
-  const leadRanked = ranked.filter((item) => !isPreprintEditorialArticle(item));
-  const preprints = ranked.filter((item) => !leadRanked.includes(item));
+  // Two things do (canLeadEditorialArticle): preprints keep their non-lead safety rule, and
+  // since 2026-12-22 a paper without Mornings-readable text cannot lead. Both stay in the
+  // edition below the top five.
+  const leadRanked = ranked.filter(canLeadEditorialArticle);
+  const cannotLead = ranked.filter((item) => !leadRanked.includes(item));
   const developments: EditorialDevelopment[] = leadRanked.slice(0, 5);
   const relevant = uniqueRelevant([
     ...leadRanked.slice(5),
-    ...preprints,
+    ...cannotLead,
     ...(payload.moreCards ?? [])
       .map(archivedEditorialArticle)
       .filter(renderableArticle)

@@ -51,6 +51,10 @@ export type EditorialArticle = {
   /** Render time only: the registry source name added by withPublicationNames (null = show
    * no source). The edition builders never write it, so it is never frozen into an edition. */
   sourceName?: string | null;
+  /** Set by the canvasmd briefing function from Oncology Mornings' own source test (2026-12-22):
+   * false = no text Mornings can read, so the paper cannot take a top-five seat. Absent on
+   * regulatory and designation items and on cards from before the rule. */
+  leadReadable?: boolean;
 };
 
 /** The own article id and saved registry fields of a raw card, when well-formed; omitted otherwise. */
@@ -695,6 +699,7 @@ export function archivedEditorialArticle(item: ReadoutArchivedCard | ReadoutArch
     // occurredAt = publishedAt); events carry it on the card. Either way it is a REAL source
     // date or null — never derived, so the UI can promise "only show a date we actually have".
     occurredOn: card.occurredOn ?? primarySource?.occurredAt ?? null,
+    ...(typeof card.leadReadable === "boolean" ? { leadReadable: card.leadReadable } : {}),
     ...editorialPublicationFields(card),
   };
 }
@@ -801,6 +806,7 @@ export function breakingEditorialArticle(candidate: ReadoutBreakingCandidate): E
     articleIds: candidate.articleIds,
     hasExplicitArticleIds: true,
     occurredOn: candidate.pubDate,
+    ...(typeof candidate.leadReadable === "boolean" ? { leadReadable: candidate.leadReadable } : {}),
     ...editorialPublicationFields(candidate),
   };
 }

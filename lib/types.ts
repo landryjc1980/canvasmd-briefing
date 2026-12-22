@@ -806,6 +806,8 @@ export type ReadoutBreakingCandidate = {
   articleIds: string[];
   excerpt: string | null;
   excerptSourceLabel: string;
+  /** Mornings-readable source text (canvasmd briefing, 2026-12-22); see EditorialArticle.leadReadable. */
+  leadReadable?: boolean;
   metrics: ReadoutRegulatoryCandidate["metrics"] & {
     recentClinicians: number;
     previousClinicians: number;
@@ -1144,6 +1146,8 @@ export type HeroConversationSpan = {
   lastTouchAt: string | null;
 };
 export type HeroCard = {
+  /** Mornings-readable source text (canvasmd briefing, 2026-12-22); see EditorialArticle.leadReadable. */
+  leadReadable?: boolean;
   areas?: string[];
   studySetting?: "preclinical" | null;
   publicationClass?: "research" | "review" | "commentary" | "preprint" | "guideline" | "unknown";
